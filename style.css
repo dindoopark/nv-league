@@ -2945,6 +2945,10 @@ table {
 }
 
 .players {
+  --player-points: #ffe193;
+  --player-diff: #99e9ff;
+  --player-diff-negative: #ffacb6;
+  --player-diff-zero: #dfd7ff;
   min-width: 416px;
   table-layout: fixed;
   font-size: 14px;
@@ -2994,6 +2998,41 @@ table {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.players .c-pts,
+.p-points {
+  color: var(--player-points);
+  text-shadow: 0 0 7px rgba(255, 225, 147, .25);
+}
+
+.players .c-diff,
+.p-diff {
+  color: var(--player-diff);
+}
+
+.players .c-diff.neg,
+.p-diff.is-negative { color: var(--player-diff-negative); }
+
+.players .c-diff.is-zero,
+.p-diff.is-zero { color: var(--player-diff-zero); }
+
+.players tbody .c-pts,
+.players tbody .c-diff {
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.p-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 850;
+  line-height: 1.5;
+}
+
+.p-metrics > span { white-space: nowrap; }
 
 .p-remaining {
   display: block;

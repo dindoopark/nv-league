@@ -1385,7 +1385,7 @@ function renderPlayers() {
           el(
             'table',
             { class: 'players' },
-            el('caption', { class: 'sr-only' }, `${tier}티어 개인 순위. 승점, 득실차 순. 선수 아래에 남은 경기 수 표시.`),
+            el('caption', { class: 'sr-only' }, `${tier}티어 개인 순위. 승점, 득실차 순. 선수 아래에 승점, 득실차, 남은 경기 수 표시.`),
             headRow([
               ['순위', 'c-rank'],
               ['선수', 'c-team'],
@@ -1393,7 +1393,7 @@ function renderPlayers() {
               ['승점', 'c-pts'],
               ['득점', 'c-num'],
               ['실점', 'c-num'],
-              ['득실', 'c-num'],
+              ['득실차', 'c-num c-diff'],
             ]),
             el(
               'tbody',
@@ -1418,6 +1418,12 @@ function renderPlayers() {
                       teamLogo(team ?? { no: p.teamNo, name: '' }, { size: 16 }),
                       team?.name ?? `${p.teamNo}팀`,
                     ),
+                    el(
+                      'span',
+                      { class: 'p-metrics' },
+                      el('span', { class: 'p-points' }, `승점 ${p.pts}`),
+                      el('span', { class: `p-diff ${p.diff > 0 ? 'is-positive' : p.diff < 0 ? 'is-negative' : 'is-zero'}` }, `득실차 ${signed(p.diff)}`),
+                    ),
                     el('span', { class: `p-remaining${remaining == null ? ' is-unknown' : ''}`, title: remaining == null ? '현재 이 팀·티어의 명단이나 대진표에서 남은 경기를 확인할 수 없습니다.' : '현재 팀·티어의 대진표 기준, 휴식 제외' }, remaining == null ? '남은 경기 —' : `남은 ${remaining}경기`),
                     p.inherited.length ? el('span', { class: 'p-from' }, inheritedNote(p, sv)) : null,
                   ),
@@ -1425,7 +1431,7 @@ function renderPlayers() {
                   el('td', { class: 'c-pts' }, p.pts),
                   el('td', { class: 'c-num' }, p.scored),
                   el('td', { class: 'c-num' }, p.conceded),
-                  el('td', { class: `c-num ${p.diff > 0 ? 'pos' : p.diff < 0 ? 'neg' : ''}` }, signed(p.diff)),
+                  el('td', { class: `c-num c-diff ${p.diff > 0 ? 'pos' : p.diff < 0 ? 'neg' : 'is-zero'}` }, signed(p.diff)),
                 );
               }),
             ),
