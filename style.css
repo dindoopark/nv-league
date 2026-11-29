@@ -2969,11 +2969,6 @@ table {
   width: 54px;
 }
 
-.players .c-avg {
-  width: 68px;
-  white-space: nowrap;
-}
-
 .players .c-pts {
   width: 36px;
 }
@@ -2991,12 +2986,6 @@ table {
   font-weight: 750;
 }
 
-.players tbody .c-avg {
-  font-size: 16px;
-  font-weight: 900;
-  color: var(--tier);
-}
-
 .players strong {
   display: block;
   font-size: 15px;
@@ -3005,6 +2994,20 @@ table {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.p-remaining {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  font-size: 11.5px;
+  font-weight: 850;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #d8ff7d;
+  text-shadow: 0 0 4px rgba(200, 255, 46, .65), 0 0 11px rgba(200, 255, 46, .38);
+}
+
+.p-remaining.is-unknown { color: var(--muted); text-shadow: none; }
 
 .p-team {
   display: flex;
@@ -3651,10 +3654,6 @@ input:focus {
     width: 80px;
   }
 
-  .players .c-avg {
-    width: 76px;
-  }
-
   .players .c-pts {
     width: 56px;
   }
@@ -3723,10 +3722,6 @@ input:focus {
     width: 54px;
   }
 
-  #view[data-tab='players'] .players .c-avg {
-    width: 68px;
-  }
-
   #view[data-tab='players'] .players .c-pts {
     width: 38px;
   }
@@ -3753,10 +3748,6 @@ input:focus {
 
   #view[data-tab='players'] .tier-panel:not(.is-filtered) .c-wdl {
     width: 46px;
-  }
-
-  #view[data-tab='players'] .tier-panel:not(.is-filtered) .c-avg {
-    width: 60px;
   }
 
   #view[data-tab='players'] .tier-panel:not(.is-filtered) .player-link {

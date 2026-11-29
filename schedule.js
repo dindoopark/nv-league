@@ -121,3 +121,13 @@ export function playerFixtures(view, teams, games, teamNo, tier) {
     };
   });
 }
+
+// 현재 명단 자리의 남은 경기. 휴식은 빼고 결과가 없는 판만 센다.
+// 팀·티어 이동 뒤 옛 기록 행이나 대진표가 일부라도 안 맞는 경우는 알 수 없음(null).
+export function remainingPlayerGames(view, teams, games, teamNo, tier, name) {
+  const team = teams.find((t) => t.no === teamNo);
+  if (!TIERS.includes(tier) || !name || team?.players?.[tier - 1] !== name) return null;
+  const list = playerFixtures(view, teams, games, teamNo, tier);
+  if (!list.length || list.some((f) => !f.rest && f.opponent == null)) return null;
+  return list.filter((f) => f.outcome === 'todo').length;
+}

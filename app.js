@@ -12,7 +12,7 @@ import {
   buildSaveGames,
   applySave,
 } from './standings.js';
-import { SCHEDULE, scheduleView, teamFixtures, playerFixtures } from './schedule.js';
+import { SCHEDULE, scheduleView, teamFixtures, playerFixtures, remainingPlayerGames } from './schedule.js';
 import { teamMeta } from './teams.js';
 
 const DEMO = !API_URL;
@@ -1066,6 +1066,7 @@ function renderPersonalSchedule(sv) {
   // 기준이라, 교체 전 다른 사람이 뛴 판은 '○○ 출전'으로 나온다. 그 사람이 아직 명단에 있으면(팀·티어 이동) 기록에서 뺀다.
   const { w, d, l, pts, diff } = playerRecord(teams, games, name);
   const left = list.filter((f) => f.outcome === 'todo' && f.opponent != null);
+  const remaining = remainingPlayerGames(sv, teams, games, team.no, tier, name);
   const next = left[0];
   const summary = el(
     'section',
@@ -1088,7 +1089,7 @@ function renderPersonalSchedule(sv) {
       statCell('승-무-패', `${w}-${d}-${l}`),
       statCell('승점', pts),
       statCell('득실', signed(diff), diff > 0 ? 'pos' : diff < 0 ? 'neg' : null),
-      statCell('남은 판', lost ? '—' : left.length), // 대진표에서 팀을 못 찾으면 셀 수 없다
+      statCell('남은 경기', remaining == null ? '—' : remaining), // 대진표에서 팀을 못 찾으면 셀 수 없다
     ),
     next
       ? el(
@@ -1355,7 +1356,7 @@ function renderPlayers() {
   const sv = scheduleView(SCHEDULE, teams, games);
   return [
     el('header', { class: 'sec-head' }, el('p', { class: 'kicker' }, 'Players'), el('h2', {}, '개인 기록'), el('p', { class: 'sec-note' }, '같은 티어끼리 붙은 판만 모은 기록입니다. 선수 이름을 누르면 개인 일정을 봅니다.'),
-      el('p', { class: 'sec-note' }, '평균 승점은 총 승점 ÷ 판 수(승+무+패)입니다. 순위는 판당 평균 승점 → 판당 득실차 → 판당 득점 순으로, 반올림 전 값을 비교합니다. 미경기 선수는 아래에 -로 표시합니다. 좁은 화면에서는 표를 좌우로 밀어 보세요.')),
+      el('p', { class: 'sec-note' }, '순위는 승점 → 득실차 순이며, 두 값이 같으면 공동 순위입니다. 남은 경기는 현재 명단의 대진표에서 결과가 없는 경기만 셉니다(휴식 제외). 미경기 선수의 순위는 -로 표시합니다.')),
     el('div', { class: 'player-filter seg', role: 'group', 'aria-label': '개인 기록 티어' },
       [0, ...TIERS].map((tier) => el('button', {
         type: 'button', class: 'seg-btn', 'data-player-tier': tier,
@@ -1384,12 +1385,11 @@ function renderPlayers() {
           el(
             'table',
             { class: 'players' },
-            el('caption', { class: 'sr-only' }, `${tier}티어 개인 순위. 판당 평균 승점, 판당 득실차, 판당 득점 순.`),
+            el('caption', { class: 'sr-only' }, `${tier}티어 개인 순위. 승점, 득실차 순. 선수 아래에 남은 경기 수 표시.`),
             headRow([
               ['순위', 'c-rank'],
               ['선수', 'c-team'],
               ['승-무-패', 'c-wdl'],
-              ['평균 승점', 'c-avg'],
               ['승점', 'c-pts'],
               ['득점', 'c-num'],
               ['실점', 'c-num'],
@@ -1400,6 +1400,7 @@ function renderPlayers() {
               {},
               stats[tier].map((p) => {
                 const team = teamOf(p.teamNo);
+                const remaining = remainingPlayerGames(sv, teams, games, p.teamNo, tier, p.name);
                 return el(
                   'tr',
                   {},
@@ -1417,10 +1418,10 @@ function renderPlayers() {
                       teamLogo(team ?? { no: p.teamNo, name: '' }, { size: 16 }),
                       team?.name ?? `${p.teamNo}팀`,
                     ),
+                    el('span', { class: `p-remaining${remaining == null ? ' is-unknown' : ''}`, title: remaining == null ? '현재 이 팀·티어의 명단이나 대진표에서 남은 경기를 확인할 수 없습니다.' : '현재 팀·티어의 대진표 기준, 휴식 제외' }, remaining == null ? '남은 경기 —' : `남은 ${remaining}경기`),
                     p.inherited.length ? el('span', { class: 'p-from' }, inheritedNote(p, sv)) : null,
                   ),
                   el('td', { class: 'c-wdl' }, `${p.w}-${p.d}-${p.l}`),
-                  el('td', { class: 'c-avg', title: p.played ? `${p.pts}점 ÷ ${p.played}판` : '미경기' }, p.avgPts == null ? '-' : p.avgPts.toFixed(2)),
                   el('td', { class: 'c-pts' }, p.pts),
                   el('td', { class: 'c-num' }, p.scored),
                   el('td', { class: 'c-num' }, p.conceded),

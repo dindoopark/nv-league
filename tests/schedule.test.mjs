@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCHEDULE, checkSchedule, scheduleView, teamFixtures, playerFixtures } from '../schedule.js';
+import { SCHEDULE, checkSchedule, scheduleView, teamFixtures, playerFixtures, remainingPlayerGames } from '../schedule.js';
 import { TEAM_META, teamMeta } from '../teams.js';
 import { SAMPLE_DATA } from '../sample-data.js';
 
@@ -165,4 +165,56 @@ test('예시 데이터의 팀 이름은 대진표 이름과 같고, 예시 결�
     ),
   );
   for (const g of SAMPLE_DATA.games) assert.ok(pairs.has([g.a, g.b].sort((x, y) => x - y).join('-')), `${g.a}-${g.b}`);
+});
+
+
+test('남은 경기는 휴식 주차를 빼고 현재 자리의 같은 티어 결과만 센다', () => {
+  const no = byName('노인정'), name = TEAMS.find((t) => t.no === no).players[0];
+  const played = games('노인정', '어색즈', [[2, 1], [1, 1]]);
+  const view = scheduleView(SCHEDULE, TEAMS, played);
+  assert.equal(remainingPlayerGames(view, TEAMS, [], no, 1, name), 8);
+  assert.equal(remainingPlayerGames(view, TEAMS, played, no, 1, name), 7);
+  const tier3Name = TEAMS.find((t) => t.no === no).players[2];
+  assert.equal(remainingPlayerGames(view, TEAMS, played, no, 3, tier3Name), 8);
+});
+
+test('지난 주차 미입력 결과도 남은 경기이며 중복·뒤집힌 판은 한 번만 완료된다', () => {
+  const no = byName('노인정'), name = TEAMS.find((t) => t.no === no).players[0];
+  const first = games('노인정', '어색즈', [[2, 1]])[0];
+  const played = [first, { ...first, a: first.b, b: first.a, ga: first.gb, gb: first.ga }];
+  const view = scheduleView(SCHEDULE, TEAMS, played);
+  view.currentWeek = 9; // 미래 주차만 세는 구현이면 앞의 미입력 일정을 빠뜨린다.
+  assert.equal(remainingPlayerGames(view, TEAMS, played, no, 1, name), 7);
+});
+
+test('전임자의 기록도 현재 자리의 완료 경기로 센다', () => {
+  const no = byName('노인정'), name = TEAMS.find((t) => t.no === no).players[0];
+  const played = games('노인정', '어색즈', [[2, 1]]).map((g) => ({ ...g, pa: '탈퇴한 예시 선수' }));
+  assert.equal(remainingPlayerGames(scheduleView(SCHEDULE, TEAMS, played), TEAMS, played, no, 1, name), 7);
+});
+
+test('팀·티어 이동 선수는 현재 자리 일정만 사용하고 옛 기록 행의 남은 경기는 미확인이다', () => {
+  const moved = TEAMS[0].players[0];
+  const teams = TEAMS.map((t, i) => i === 0 ? { ...t, players: ['새 예시 선수', ...t.players.slice(1)] }
+    : i === 1 ? { ...t, players: [t.players[0], moved, t.players[2]] } : t);
+  const view = scheduleView(SCHEDULE, teams, []);
+  assert.equal(remainingPlayerGames(view, teams, [], teams[1].no, 2, moved), 8);
+  assert.equal(remainingPlayerGames(view, teams, [], teams[0].no, 1, moved), null);
+  assert.equal(remainingPlayerGames(view, teams, [], teams[0].no, 1, '새 예시 선수'), 8);
+});
+
+test('시즌을 모두 마친 자리의 남은 경기는 0이다', () => {
+  const me = TEAMS[0], played = TEAMS.slice(1).map((t) => ({ a: me.no, b: t.no, tier: 1, ga: 0, gb: 0 }));
+  assert.equal(remainingPlayerGames(scheduleView(SCHEDULE, TEAMS, played), TEAMS, played, me.no, 1, me.players[0]), 0);
+});
+
+test('대진표 일부라도 상대 팀이 없거나 현재 자리·티어가 맞지 않으면 남은 경기를 단정하지 않는다', () => {
+  const me = TEAMS.find((t) => t.name === '노인정');
+  const incomplete = TEAMS.filter((t) => t.name !== '어색즈');
+  const view = scheduleView(SCHEDULE, incomplete, []);
+  assert.equal(remainingPlayerGames(view, incomplete, [], me.no, 1, me.players[0]), null);
+  const full = scheduleView(SCHEDULE, TEAMS, []);
+  assert.equal(remainingPlayerGames(full, TEAMS, [], me.no, 4, me.players[0]), null);
+  assert.equal(remainingPlayerGames(full, TEAMS, [], 999, 1, me.players[0]), null);
+  assert.equal(remainingPlayerGames({ weeks: [] }, TEAMS, [], me.no, 1, me.players[0]), null);
 });

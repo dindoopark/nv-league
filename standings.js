@@ -47,12 +47,11 @@ function compareRecords(x, y) {
   return y.pts - x.pts || y.diff - x.diff || y.scored - x.scored;
 }
 
-// 개인은 판당 승점 → 판당 득실차 → 판당 득점. 교차곱으로 반올림 없이 비교한다.
+// 개인은 총 승점 → 골득실. 둘 다 같으면 다득점과 관계없이 공동 순위다.
+// 미경기는 출전자 뒤에 두고 순위를 매기지 않는다.
 function comparePlayerRecords(x, y) {
   if (!x.played || !y.played) return Number(!x.played) - Number(!y.played);
-  return y.pts * x.played - x.pts * y.played
-    || y.diff * x.played - x.diff * y.played
-    || y.scored * x.played - x.scored * y.played;
+  return y.pts - x.pts || y.diff - x.diff;
 }
 
 // 공동 순위(1, 2, 2, 4): 확실히 앞선 수 + 1
@@ -264,7 +263,7 @@ export function computePlayerStats(teams, games) {
     }
     const rows = [...records.values()].map((rec) => {
       const played = rec.w + rec.d + rec.l;
-      return { ...rec, played, avgPts: played ? rec.pts / played : null };
+      return { ...rec, played };
     }).sort((x, y) => comparePlayerRecords(x, y) || x.teamNo - y.teamNo);
     assignRanks(rows.filter((rec) => rec.played > 0), comparePlayerRecords);
     for (const rec of rows) if (!rec.played) rec.rank = null;
